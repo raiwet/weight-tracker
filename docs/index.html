@@ -35,6 +35,7 @@
 		<link rel="stylesheet" href="/assets/tools/2026-12/tool.css">
 		<link rel="stylesheet" href="style.css">
 		<script src="/assets/tools/2026-12/store.js"></script>  <!-- a second copy of what's saved on this device -->
+		<script src="/assets/tools/2026-12/safety.js" data-keys="weight-tracker weight-sheet" data-name="Weight Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
 		<script src="/assets/tools/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
 		<script src="/assets/tools/2026-12/remember.js" data-remember="view range"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
 		<script src="/assets/tools/2026-12/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
@@ -198,6 +199,7 @@
 					<p class="muted">Everything on this device, as a spreadsheet file. It imports back as it is.</p>
 					<div class="row"><button type="button" id="export">Download CSV</button></div>
 					</section>
+					<section class="part" data-safety></section>  <!-- filled by safety.js -->
 				</div>
 			</dialog>
 
