@@ -240,7 +240,7 @@
 					<h3 id="guide-csv">From a CSV</h3>
 					<p>The first row has to be column names. Their order doesn't matter, capitals don't matter, and any other columns are ignored.</p>
 					<dl class="cols">
-						<dt>Date (needed)</dt><dd>Year, month, day, like 2025-03-14. 2025/3/14 works too.</dd>
+						<dt>Date (needed)</dt><dd>Year, month, day, like 2025-03-14. Slashes work too, in the same order.</dd>
 						<dt>Weight (needed)</dt><dd>A number. Add the unit after it (84.2 kg, 185 lb), or use a Unit column, or name the column Weight (kg) or Weight (lb). With none of those, it uses your unit from Settings.</dd>
 						<dt>Unit</dt><dd>Optional. kg or lb.</dd>
 						<dt>Body fat (%)</dt><dd>Optional. A number like 22.5.</dd>
@@ -274,6 +274,7 @@
 			</dialog>
 		</main>
 
+		<script src="/assets/tools/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
 		<script src="weights.js"></script>
 
 		<script src="app.js"></script>
