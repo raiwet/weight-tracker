@@ -3,7 +3,7 @@
 	Weight Tracker: raiwet.ca/weight-tracker/
 	Logs daily weight with BMI, a 7-day average, trends and goal stats. Saves on
 	the device first, then to its own Google Sheet
-	(/assets/tools/2026-12/sheet-script.gs), in the tabs "Body weight" and "Weight settings".
+	(/assets/js/project/sheet-script.gs), in the tabs "Body weight" and "Weight settings".
 -->
 <html lang="en">
 	<head>
@@ -31,15 +31,15 @@
 		<link rel="apple-touch-icon" href="icon.png">
 		<link rel="manifest" href="manifest.webmanifest">  <!-- installable as an app -->
 		<meta name="theme-color" content="#b06a0b">
-		<link rel="stylesheet" href="/assets/tools/2026-12/scroll.css">
-		<link rel="stylesheet" href="/assets/tools/2026-12/tool.css">
+		<link rel="stylesheet" href="/assets/css/project/scroll.css">
+		<link rel="stylesheet" href="/assets/css/project/tool.css">
 		<link rel="stylesheet" href="style.css">
-		<script src="/assets/tools/2026-12/store.js"></script>  <!-- a second copy of what's saved on this device -->
-		<script src="/assets/tools/2026-12/safety.js" data-keys="weight-tracker weight-sheet" data-name="Weight Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
-		<script src="/assets/tools/2026-12/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
-		<script src="/assets/tools/2026-12/remember.js" data-remember="view range"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
-		<script src="/assets/tools/2026-12/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
-		<script src="/assets/tools/2026-12/install.js" defer></script>  <!-- works offline, and can be installed -->
+		<script src="/assets/js/project/store.js"></script>  <!-- a second copy of what's saved on this device -->
+		<script src="/assets/js/project/safety.js" data-keys="weight-tracker weight-sheet" data-name="Weight Tracker"></script>  <!-- backups, earlier copies, and warnings when something isn't saved -->
+		<script src="/assets/js/project/look.js"></script>  <!-- the site's look, when opened from raiwet.ca -->
+		<script src="/assets/js/project/remember.js" data-remember="view range"></script>  <!-- after a refresh: the same tab, and the same place on the page -->
+		<script src="/assets/js/project/guide.js" defer></script>  <!-- the Guide: contents on the left, topics on the right -->
+		<script src="/assets/js/project/install.js" defer></script>  <!-- works offline, and can be installed -->
 </head>
 	<body>
 		<nav class="nav" id="site-nav" data-logo></nav>
@@ -305,10 +305,10 @@
 			</dialog>
 		</main>
 
-		<script src="/assets/tools/2026-12/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
+		<script src="/assets/js/project/dates.js"></script>  <!-- dates in numbers as yyyy-mm-dd -->
 		<script src="weights.js"></script>
 
-		<script src="/assets/tools/2026-12/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
+		<script src="/assets/js/project/sync.js"></script>  <!-- saving and syncing: the Sheet, or a file on this computer -->
 		<script src="app.js"></script>
 	</body>
 </html>
