@@ -443,6 +443,8 @@
 			return;
 		}
 		if (!key) { showConnection('Paste in the key too.'); return; }
+		showConnection('Checking the Sheet…');
+		if (!(await SY.checkSheet(url, key))) return showConnection('Not connected. Nothing was changed in that Sheet.');  // another tracker's Sheet, and you said no
 		C = { url, key };
 		share();
 		editingSheet = false;
