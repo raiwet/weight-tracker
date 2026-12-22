@@ -12,6 +12,11 @@
 	let D;
 	try { D = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
 	D = Object.assign({ entries: {}, profile: {}, queue: [], lastSync: 0 }, D || {});
+	// What's saved has a version. When its shape changes, raise DATA_VERSION and upgrade older
+	// data here, one version at a time (if (D.v < 2) { …; D.v = 2; }), so nothing saved is lost.
+	const DATA_VERSION = 1;
+	if (!(D.v >= 1)) D.v = 1;  // saved before versions were added
+	if (D.v > DATA_VERSION) console.warn('Saved by a newer version of this tool; it may not all show here.');
 	D.settings = Object.assign({ unit: 'kg', heightUnit: 'cm' }, D.settings || {});
 	let C = { url: '', key: '' };
 	try {
