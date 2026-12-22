@@ -29,11 +29,7 @@
 	} catch (e) {}
 	const keep = () => { try { localStorage.setItem(STORE, JSON.stringify(D)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
 	const share = () => { try { localStorage.setItem(SHEET, JSON.stringify(C)); } catch (e) {} };
-	function queue(op, later) {
-		D.queue = D.queue.filter(o => !(o.type === 'profile' && op.type === 'profile') && !(o.id && o.id === op.id));
-		D.queue.push(op);
-		if (!later) keep();
-	}
+	const queue = (op, later) => SY.queue(op, later);  // waits for the next sync (sync.js)
 
 	const unit = () => D.settings.unit;
 	const shown = kg => B.fromKg(kg, unit());
@@ -41,8 +37,7 @@
 
 	// ── Syncing with the Sheet ───────────────────
 
-	let syncing = false, again = false, problem = '';
-	const connected = () => !!(C.url && C.key);
+	const connected = () => SY.connected();  // to a Sheet, or a file
 	function toSheet(op) {
 		const cols = c => c.map(x => x[0]), formats = c => c.map(x => x[1]);
 		if (op.type === 'save') return D.entries[op.id] && { action: 'save', table: B.ENTRIES, headers: cols(B.COLUMNS), formats: formats(B.COLUMNS), rows: [B.row(D.entries[op.id], height())] };
@@ -50,29 +45,22 @@
 		if (op.type === 'profile') return { action: 'replace', table: B.PROFILE, headers: cols(B.PROFILE_COLUMNS), formats: formats(B.PROFILE_COLUMNS), rows: B.profileRows(Object.assign({}, D.profile, { unit: D.settings.unit, heightUnit: D.settings.heightUnit })) };
 	}
 
-	// Tells apart being offline from the Sheet not answering (a wrong address, or not shared with Anyone)
-	const reach = (url, options) => fetch(url, options).catch(() => { throw new Error(navigator.onLine ? 'unreachable' : 'offline'); });
-	async function sync() {
-		if (!connected()) return showSync();
-		if (syncing) { again = true; return; }
-		syncing = true;
-		problem = '';
-		showSync();
-		const sent = D.queue.slice();
-		try {
-			// Every save goes in one batch, so a big import is one quick request
-			const ops = sent.map(toSheet).filter(Boolean), saves = ops.filter(o => o.action === 'save');
-			const batch = saves.length ? [Object.assign({}, saves[0], { rows: saves.flatMap(o => o.rows) })] : [];
-			const answer = await reach(C.url, { method: 'POST', body: JSON.stringify({ key: C.key, ops: batch.concat(ops.filter(o => o.action !== 'save')), pull: [B.ENTRIES, B.PROFILE] }) }).then(r => r.json());
-			if (!answer.ok) throw new Error(answer.error === 'key' ? 'key' : 'sheet: ' + answer.error);
-			D.queue = D.queue.filter(op => !sent.includes(op));
-			const fresh = B.fromTable(answer.tables[B.ENTRIES]);
+	// Saving and syncing are the shared sync.js: the Sheet, or a file on this computer. This says
+	// how changes become rows (toSheet) and how what comes back is merged in (apply).
+	const SY = ToolSync({
+		tool: 'weight-tracker', name: 'Weight Tracker',
+		data: () => D, keep,
+		conn: { get: () => C },
+		toOps: toSheet,
+		pull: () => [B.ENTRIES, B.PROFILE],
+		apply(tables) {
+			const fresh = B.fromTable(tables[B.ENTRIES]);
 			for (const op of D.queue) {
 				if (op.type === 'save' && D.entries[op.id]) fresh[op.id] = D.entries[op.id];
 				if (op.type === 'delete') delete fresh[op.id];
 			}
 			D.entries = fresh;
-			const profile = B.profileFrom(answer.tables[B.PROFILE]);
+			const profile = B.profileFrom(tables[B.PROFILE]);
 			if (profile && !D.queue.some(op => op.type === 'profile')) {
 				const { unit: u, heightUnit: hu, ...rest } = profile;
 				D.profile = rest;
@@ -83,36 +71,16 @@
 					$('weight').value = B.fmt(value);
 					$('weight-unit').textContent = u;
 				}
-				if (!u || !hu) { queue({ type: 'profile' }); again = true; }  // a Sheet from before these synced
-			} else if (!profile) { queue({ type: 'profile' }); again = true; }
-			D.lastSync = Date.now();
-			keep();
-			renderAll();
-		} catch (err) {
-			problem = err instanceof SyntaxError ? 'not data' : err.message || 'something went wrong';  // SyntaxError: a web page came back, not data
-			if (!['key', 'offline', 'unreachable', 'not data'].includes(problem)) console.error(err);
-		} finally {
-			syncing = false;
-			showSync();
-			if (again) { again = false; sync(); }
-		}
-	}
+				if (!u || !hu) { queue({ type: 'profile' }); }  // a Sheet from before these synced
+			} else if (!profile) { queue({ type: 'profile' }); }
+		},
+		everything: () => Object.keys(D.entries).map(id => ({ type: 'save', id })).concat([{ type: 'profile' }]),
+		render: () => { renderAll(); },
+		shown: () => { showNudge(); },
+	});
+	const sync = () => SY.run();
 
-	function showSync() {
-		if (window.Safety) Safety.report({ connected: connected(), waiting: D.queue.length, problem, retry: sync });  // warns at the top if changes are stuck
-		const waiting = D.queue.length, changes = waiting === 1 ? '1 change' : `${waiting} changes`;
-		let text;
-		if (!connected()) text = 'Saved on this device only. Turn on sync in Settings.';
-		else if (syncing) text = 'Syncing…';
-		else if (problem === 'key') text = 'Not syncing: the key is wrong. Check it in Settings.';
-		else if (problem === 'not data') text = 'Not syncing: the address sent back a web page, not data. Check that it ends in /exec and the script is deployed with access for Anyone.';
-		else if (problem === 'unreachable') text = 'Couldn\u2019t sync. Check the address in Settings, and that the script is deployed with access for Anyone.';
-		else if (problem === 'offline') text = waiting ? `Offline. ${changes} will sync when you're back online.` : 'Offline. Showing what\u2019s on this device.';
-		else if (problem) text = `Couldn't sync: ${problem}.`;
-		else text = waiting ? `${changes} waiting to sync.` : 'Synced.';
-		$('sync').textContent = text;
-		showNudge();
-	}
+	const showSync = () => SY.show();
 
 	// ── Views ────────────────────────────────────
 
@@ -438,14 +406,14 @@
 
 	let editingSheet = false;
 	function showConnection(message) {
-		const on = connected(), locked = on && !editingSheet;
+		const on = SY.sheetOn(), locked = on && !editingSheet;  // the Sheet itself, whichever place is chosen
 		for (const id of ['url', 'key']) { $(id).readOnly = locked; $(id).classList.toggle('locked', locked); }
 		$('connect').disabled = locked;
 		$('edit-sheet').disabled = !on;
 		$('edit-sheet').textContent = editingSheet ? 'Cancel' : 'Edit';
 		$('disconnect').hidden = !(on && editingSheet);
-		$('sheet-state').className = 'sheet-state' + (on ? ' on' : '') + (on && problem && problem !== 'offline' ? ' trouble' : '');
-		$('sheet-state-text').textContent = !on ? 'Not connected' : problem === 'key' ? 'Key not accepted' : problem && problem !== 'offline' ? 'Connected, but not syncing' : problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
+		$('sheet-state').className = 'sheet-state' + (on ? ' on' : '') + (on && SY.problem && SY.problem !== 'offline' ? ' trouble' : '');
+		$('sheet-state-text').textContent = !on ? 'Not connected' : SY.problem === 'key' ? 'Key not accepted' : SY.problem && SY.problem !== 'offline' ? 'Connected, but not syncing' : SY.problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
 		$('connect-status').textContent = message !== undefined ? message : on ? $('sync').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
 	}
 	function fillConnection() {
@@ -480,12 +448,12 @@
 		editingSheet = false;
 		showConnection('Connecting…');
 		await sync();
-		showConnection(problem ? $('sync').textContent : 'Connected. Your weigh-ins are syncing.');
+		showConnection(SY.problem ? $('sync').textContent : 'Connected. Your weigh-ins are syncing.');
 	});
 	$('disconnect').addEventListener('click', () => {
 		C = { url: '', key: '' };
 		share();
-		problem = '';
+		SY.problem = '';
 		fillConnection();
 		showConnection('Sync is off on this device. Your weigh-ins stay here, and in what was already synced.');
 		showSync();
