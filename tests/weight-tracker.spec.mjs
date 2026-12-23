@@ -14,3 +14,30 @@ async function add(page, note) {
 const notes = async page => Object.values((await stored(page, 'weight-tracker'))?.entries || {}).map(e => e.notes);
 
 trackerTests({ name: 'Weight Tracker', store: 'weight-tracker', backup: 'safety', add, labels: notes, open: () => {} });  // it stays open after saving
+
+// A file, as if picked in Settings
+const csv = (page, text) => page.setInputFiles('#import-file', { name: 'mine.csv', mimeType: 'text/csv', buffer: Buffer.from(text) });
+
+test('importing asks about days already logged, and can replace them or keep them', async ({ page }) => {
+	const weights = async () => Object.values((await stored(page, 'weight-tracker')).entries).map(e => `${e.date} ${e.weight}`).sort();
+	await page.goto('./');
+	await csv(page, 'Date,Weight (kg)\n2026-03-01,80\n2026-03-02,79.5\n');
+	await expect(page.locator('#import-text')).toContainText('Found 2 weigh-ins in mine.csv');
+	await page.click('#import-go');
+	await expect(page.locator('#import-text')).toContainText('Imported 2 weigh-ins.');
+	const before = await weights();
+	await csv(page, 'Date,Weight (kg)\n2026-03-02,70\n');
+	await page.click('#import-skip');
+	expect(await weights()).toEqual(before);
+	await csv(page, 'Date,Weight (kg)\n2026-03-02,70\n');
+	await page.click('#import-go');
+	await expect(page.locator('#import-text')).toContainText('1 replaced');
+	expect(await weights()).not.toEqual(before);
+});
+
+test('an Apple Health export can be imported', async ({ page }) => {
+	await page.goto('./');
+	const record = (day, value) => `<Record type="HKQuantityTypeIdentifierBodyMass" sourceName="Scale" unit="kg" creationDate="2026-03-0${day} 08:00:00 -0600" startDate="2026-03-0${day} 08:00:00 -0600" endDate="2026-03-0${day} 08:00:00 -0600" value="${value}"/>`;
+	await page.setInputFiles('#import-file', { name: 'export.xml', mimeType: 'text/xml', buffer: Buffer.from(`<?xml version="1.0"?>\n<HealthData locale="en_CA">\n ${record(1, 80)}\n ${record(2, 79)}\n</HealthData>`) });
+	await expect(page.locator('#import-text')).toContainText('Found 2 weigh-ins in your Apple Health export');
+});

@@ -1,44 +1,29 @@
 (function () {
-	const { $, el, newId, today, growToFit, say, askDelete, connectionSettings, downloadCsv, dropFiles, keepSyncing } = Tracker;  // the parts every tracker shares
+	const { $, el, newId, today, growToFit, saved, savedConnection, saveRows, replaceRows, deleteRows, view, say, askDelete, connectionSettings, downloadCsv, importDays, keepSyncing } = Tracker;  // the parts every tracker shares
 	const STORAGE_KEY = 'weight-tracker', CONNECTION_KEY = 'weight-sheet';  // its own Sheet, apart from the workout tracker's
 	const niceDate = (date, weekday) => Tracker.niceDate(date, { weekday });
 
 	// ── What's kept on this device ───────────────
 
-	let data;
-	try { data = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
-	data = Object.assign({ entries: {}, profile: {}, queue: [], lastSync: 0 }, data || {});
-	// What's saved has a version. When its shape changes, raise DATA_VERSION and upgrade older
-	// data here, one version at a time (if (data.v < 2) { …; data.v = 2; }), so nothing saved is lost.
-	const DATA_VERSION = 1;
-	if (!(data.v >= 1)) data.v = 1;  // saved before versions were added
-	if (data.v > DATA_VERSION) console.warn('Saved by a newer version of this tool; it may not all show here.');
+	const { data, keep } = saved(STORAGE_KEY, { entries: {}, profile: {}, queue: [], lastSync: 0 });
 	data.settings = Object.assign({ unit: 'kg', heightUnit: 'cm' }, data.settings || {});
-	let connection = { url: '', key: '' };
-	try {
-		// Both trackers used to share one connection: carry it over once, so nothing stops syncing
+	try {  // both trackers used to share one connection: carry it over once, so nothing stops syncing
 		if (!localStorage.getItem(CONNECTION_KEY) && localStorage.getItem('tools-sheet')) {
 			localStorage.setItem(CONNECTION_KEY, localStorage.getItem('tools-sheet'));
 			localStorage.removeItem('tools-sheet');
 		}
-		connection = Object.assign(connection, JSON.parse(localStorage.getItem(CONNECTION_KEY)));
 	} catch (e) {}
-	const keep = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch (e) { say('This device is out of room, so this wasn\u2019t saved.'); } };
-	const keepConnection = () => { try { localStorage.setItem(CONNECTION_KEY, JSON.stringify(connection)); } catch (e) {} };
-	const queue = (op, later) => syncer.queue(op, later);  // waits for the next sync (sync.js)
-
+	const connection = savedConnection(CONNECTION_KEY);
 	const unit = () => data.settings.unit;
 	const inUserUnit = kg => Weights.fromKg(kg, unit());
 	const height = () => data.profile.height || '';
 
 	// ── Syncing with the Sheet ───────────────────
 
-	const connected = () => syncer.connected();  // to a Sheet, or a file
 	function changeToRows(op) {
-		const cols = c => c.map(x => x[0]), formats = c => c.map(x => x[1]);
-		if (op.type === 'save') return data.entries[op.id] && { action: 'save', table: Weights.ENTRIES, headers: cols(Weights.COLUMNS), formats: formats(Weights.COLUMNS), rows: [Weights.row(data.entries[op.id], height())] };
-		if (op.type === 'delete') return { action: 'delete', table: Weights.ENTRIES, id: 'Entry ID', ids: [op.id] };
-		if (op.type === 'profile') return { action: 'replace', table: Weights.PROFILE, headers: cols(Weights.PROFILE_COLUMNS), formats: formats(Weights.PROFILE_COLUMNS), rows: Weights.profileRows(Object.assign({}, data.profile, { unit: data.settings.unit, heightUnit: data.settings.heightUnit })) };
+		if (op.type === 'save') return data.entries[op.id] && saveRows(Weights.ENTRIES, Weights.COLUMNS, [Weights.row(data.entries[op.id], height())]);
+		if (op.type === 'delete') return deleteRows(Weights.ENTRIES, 'Entry ID', [op.id]);
+		if (op.type === 'profile') return replaceRows(Weights.PROFILE, Weights.PROFILE_COLUMNS, Weights.profileRows(Object.assign({}, data.profile, { unit: data.settings.unit, heightUnit: data.settings.heightUnit })));
 	}
 
 	// Saving and syncing are the shared sync.js: the Sheet, or a file on this computer. This says
@@ -46,16 +31,11 @@
 	const syncer = ToolSync({
 		tool: 'weight-tracker', name: 'Weight Tracker',
 		data: () => data, keep,
-		conn: { get: () => connection },
+		conn: connection,
 		toOps: changeToRows,
 		pull: () => [Weights.ENTRIES, Weights.PROFILE],
 		apply(tables) {
-			const fresh = Weights.fromTable(tables[Weights.ENTRIES]);
-			for (const op of data.queue) {
-				if (op.type === 'save' && data.entries[op.id]) fresh[op.id] = data.entries[op.id];
-				if (op.type === 'delete') delete fresh[op.id];
-			}
-			data.entries = fresh;
+			data.entries = syncer.merge(Weights.fromTable(tables[Weights.ENTRIES]), data.entries);
 			const profile = Weights.profileFrom(tables[Weights.PROFILE]);
 			if (profile && !data.queue.some(op => op.type === 'profile')) {
 				const { unit: weightUnit, heightUnit: heightUnit, ...rest } = profile;
@@ -74,13 +54,10 @@
 		render: () => { renderAll(); },
 		shown: () => connectionPart.showNudge(),
 	});
-	const sync = () => syncer.run();
-
-	const showSync = () => syncer.show();
+	const { queue, run: sync, show: showSync, connected } = syncer;
 
 	// ── Views ────────────────────────────────────
 
-	const view = () => document.querySelector('[name=view]:checked').value;
 	function showView() {
 		for (const v of ['log', 'history', 'progress']) $('view-' + v).hidden = view() !== v;
 		renderAll();
@@ -323,8 +300,7 @@
 
 	const connectionPart = connectionSettings({
 		syncer,
-		get: () => connection,
-		set: changed => { connection = changed; keepConnection(); },
+		...connection,
 		syncing: 'Your weigh-ins are syncing', staying: 'Your weigh-ins stay here',
 	});
 
@@ -414,37 +390,32 @@
 	// ── Importing ────────────────────────────────
 	// Pick a CSV in Settings, or drop one anywhere on the page.
 
-	let pending = null;
-	let reading = false;
-	async function importFile(file) {
-		if (!file || reading) return;
-		const name = file.name.toLowerCase();
-		let found, from = file.name;
-		reading = true;
-		try {
-			if (name.endsWith('.zip')) [found, from] = await fromZip(file);
-			else if (name.endsWith('.xml')) { found = await fromApple(file.stream(), file.size); from = 'your Apple Health export'; }
-			else if (name.endsWith('.json')) { const g = Weights.googleCollector(today(), unit(), height()); g.json(await file.text()); found = g.done(); }
-			else if (/\.(csv|txt|tsv)$/.test(name) || /csv|text/.test(file.type)) {
+	importDays({
+		one: 'weigh-in', many: 'weigh-ins', done: 'logged',
+		async read(file, showImport) {
+			const name = file.name.toLowerCase(), found = await (async () => {
+				if (name.endsWith('.zip')) return fromZip(file, showImport);
+				if (name.endsWith('.xml')) return fromApple(file.stream(), file.size, showImport);
+				if (name.endsWith('.json')) { const google = Weights.googleCollector(today(), unit(), height()); google.json(await file.text()); return google.done(); }
+				if (!/\.(csv|txt|tsv)$/.test(name) && !/csv|text/.test(file.type)) throw new Error('That isn\u2019t a file I can import. Try a CSV, or an Apple Health or Google Health export.');
 				if (file.size > 20e6) throw new Error('That file is too big to import.');
-				found = Weights.readCSV(await file.text(), today(), unit());
-			} else throw new Error('That isn\u2019t a file I can import. Try a CSV, or an Apple Health or Google Health export.');
-		} catch (e) {
-			reading = false;
-			return showImport(e.message && !/^(TypeError|RangeError)/.test(e.name) ? e.message : 'Couldn\u2019t read that file.');
-		}
-		reading = false;
-		if (found.error) return showImport(found.error);
-		if (!found.entries.length) return showImport('Nothing to import. ' + (skipped(found.notes) || 'No weigh-ins were in that file.'));
-		const overlap = found.entries.filter(e => onDate(e.date)).length;
-		pending = found;
-		const n = found.entries.length, them = n === 1 ? '1 weigh-in' : `${n.toLocaleString('en-CA')} weigh-ins`;
-		const span = n > 1 ? `, from ${niceDate(found.entries[0].date)} to ${niceDate(found.entries[n - 1].date)}` : '';
-		showImport(`Found ${them} in ${from}${span}.` + (overlap ? ` ${overlap === 1 ? '1 is for a day' : `${overlap.toLocaleString('en-CA')} are for days`} you've already logged.` : ''), [found.unitNote, skipped(found.notes)].filter(Boolean).join(' '), overlap);
-	}
+				return Weights.readCSV(await file.text(), today(), unit());
+			})();
+			if (found.error) throw new Error(found.error);
+			return { ...found, note: found.unitNote };
+		},
+		missing: notes => [notes.noWeight && `${notes.noWeight} without a weight I could read`],
+		leftOff: notes => [
+			notes.measureOnly && `${notes.measureOnly} ${notes.measureOnly === 1 ? 'day had' : 'days had'} body fat or waist but no weight, so ${notes.measureOnly === 1 ? 'it\u2019s' : 'they\u2019re'} left out.`,
+			notes.fat && `${notes.fat} body fat ${notes.fat === 1 ? 'figure didn\u2019t' : 'figures didn\u2019t'} look like a percentage, so ${notes.fat === 1 ? 'it\u2019s' : 'they\u2019re'} left off.`,
+		],
+		onDate, connected,
+		save(entry) { data.entries[entry.id] = entry; queue({ type: 'save', id: entry.id }, true); },
+		after() { keep(); edited = false; renderAll(); sync(); },
+	});
 
 	// Apple's export.xml can be over a gigabyte, so it's read a piece at a time, line by line
-	async function fromApple(stream, size) {
+	async function fromApple(stream, size, showImport) {
 		const apple = Weights.appleCollector(today());
 		let seen = 0, inUserUnit = 0, rest = '';
 		const counted = stream.pipeThrough(new TransformStream({ transform(chunk, c) { seen += chunk.byteLength; c.enqueue(chunk); } }));
@@ -457,23 +428,23 @@
 			rest = lines.pop();
 			for (const line of lines) apple.line(line);
 			const pct = Math.floor(seen / size * 100);
-			if (pct >= inUserUnit + 5) { inUserUnit = pct; $('import-text').textContent = `Reading your Apple Health export… ${Math.min(pct, 99)}%`; }
+			if (pct >= inUserUnit + 5) { inUserUnit = pct; showImport(`Reading your Apple Health export… ${Math.min(pct, 99)}%`); }
 		}
 		apple.line(rest);
-		return apple.done();
+		return { ...apple.done(), from: 'your Apple Health export' };
 	}
 
 	// A zip, read straight from the file: Apple's export.zip, or a Google Takeout zip
-	async function fromZip(file) {
+	async function fromZip(file, showImport) {
 		const entries = await zipList(file);
 		const apple = entries.find(e => /(^|\/)export\.xml$/i.test(e.name));
-		if (apple) return [await fromApple(await zipStream(file, apple), apple.size || apple.packed), 'your Apple Health export'];
+		if (apple) return fromApple(await zipStream(file, apple), apple.size || apple.packed, showImport);
 		const jsons = entries.filter(e => /weight[^/]*\.json$/i.test(e.name) || /(body|weight)[^/]*\/[^/]*\.json$/i.test(e.name));
 		if (!jsons.length) throw new Error('That zip has no Apple Health or Google Health weigh-ins in it. If Google Takeout split your export into several zips, try the others.');
 		showImport('Reading your Google Health export…');
 		const g = Weights.googleCollector(today(), unit(), height());
 		for (const e of jsons) g.json(await new Response(await zipStream(file, e)).text());
-		return [g.done(), 'your Google Health export'];
+		return { ...g.done(), from: 'your Google Health export' };
 	}
 
 	// The zip's table of contents, from the end of the file (with ZIP64 for big exports)
@@ -520,62 +491,6 @@
 		if (e.method !== 8 || !window.DecompressionStream) throw new Error('This browser can\u2019t open that zip. Unzip it first and choose the file inside.');
 		return raw.pipeThrough(new DecompressionStream('deflate-raw'));
 	}
-
-	function skipped(counts) {
-		const bits = [];
-		if (counts.noDate) bits.push(`${counts.noDate} without a date I could read`);
-		if (counts.noWeight) bits.push(`${counts.noWeight} without a weight I could read`);
-		if (counts.future) bits.push(`${counts.future} dated in the future`);
-		const out = [];
-		if (bits.length) out.push(`Skipping ${bits.join(', ')}.`);
-		if (counts.measureOnly) out.push(`${counts.measureOnly} ${counts.measureOnly === 1 ? 'day had' : 'days had'} body fat or waist but no weight, so ${counts.measureOnly === 1 ? 'it\u2019s' : 'they\u2019re'} left out.`);
-		if (counts.repeats) out.push(`${counts.repeats} ${counts.repeats === 1 ? 'day was' : 'days were'} in the file more than once, so the last one is used.`);
-		if (counts.fat) out.push(`${counts.fat} body fat ${counts.fat === 1 ? 'figure didn\u2019t' : 'figures didn\u2019t'} look like a percentage, so ${counts.fat === 1 ? 'it\u2019s' : 'they\u2019re'} left off.`);
-		return out.join(' ');
-	}
-
-	// overlap: undefined for a message only, 0 to just import, more to ask what to do with days you've logged
-	function showImport(text, more, overlap) {
-		$('import-text').textContent = text;
-		$('import-more').textContent = more || '';
-		$('import-go').hidden = overlap === undefined;
-		$('import-go').textContent = overlap ? 'Replace' : 'Import';
-		$('import-skip').hidden = !overlap;
-		$('import-cancel').textContent = overlap === undefined ? 'Done' : 'Cancel';
-		if (overlap === undefined) pending = null;
-		if (!$('import-dialog').open) $('import-dialog').showModal();
-	}
-
-	function runImport(replace) {
-		if (!pending) return;
-		const now = new Date().toISOString();
-		let added = 0, replaced = 0, kept = 0;
-		for (const e of pending.entries) {
-			const old = onDate(e.date);
-			if (old && !replace) { kept++; continue; }
-			const entry = Object.assign({ id: old ? old.id : newId(), logged: old ? old.logged : now }, e);
-			data.entries[entry.id] = entry;
-			queue({ type: 'save', id: entry.id }, true);
-			old ? replaced++ : added++;
-		}
-		pending = null;
-		keep();
-		const bits = [`Imported ${(added + replaced).toLocaleString('en-CA')} ${added + replaced === 1 ? 'weigh-in' : 'weigh-ins'}.`];
-		if (replaced) bits.push(`${replaced.toLocaleString('en-CA')} replaced what you'd logged.`);
-		if (kept) bits.push(`Kept what you'd already logged for ${kept.toLocaleString('en-CA')} ${kept === 1 ? 'day' : 'days'}.`);
-		showImport(bits.join(' '), connected() ? 'They\u2019re syncing now.' : 'They\u2019re on this device. Turn on sync in Settings to have them on your other devices too.');
-		edited = false;
-		renderAll();
-		sync();
-	}
-	$('import-go').addEventListener('click', () => runImport(true));
-	$('import-skip').addEventListener('click', () => runImport(false));
-	$('import-cancel').addEventListener('click', () => { pending = null; $('import-dialog').close(); });
-	$('import-pick').addEventListener('click', () => $('import-file').click());
-	$('import-file').addEventListener('change', () => { importFile($('import-file').files[0]); $('import-file').value = ''; });
-
-	// Dropping a file anywhere on the page
-	dropFiles(files => importFile(files[0]));
 
 	// ── Starting up ──────────────────────────────
 
