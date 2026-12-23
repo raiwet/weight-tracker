@@ -8,25 +8,24 @@
 	.history-cols { columns: 2; column-gap: 2.5rem; }
 	.history-cols > * { break-inside: avoid; }
 }
-@media (max-width: 959px) { .desk-only { display: none !important; } }
-.stepper { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; max-width: 22rem; border: 2px solid var(--brand); background: var(--box-bg); border-radius: var(--box-radius); overflow: hidden; }
-.tool .stepper button { min-height: 44px; padding: 0; border: 0; border-radius: 0; font-size: 1.5rem; font-weight: 400; }
+@media (max-width: 959px) { .desk-only { display: none; } }
+.stepper { display: grid; grid-template-columns: 52px 1fr 52px; max-width: 22rem; }
+.stepper button { font-size: 1.5rem; font-weight: 400; }
 .stepper div { display: flex; align-items: baseline; justify-content: center; gap: 0.35rem; }
-.tool .stepper input { width: 5.5ch; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; font-size: 1.35rem; font-weight: 700; text-align: right; }
+.stepper input { width: 5.5ch; font-size: 1.35rem; font-weight: 700; text-align: right; }
 .stepper span { font-size: 1.1rem; }
-.tool .stepper :focus-visible { outline-offset: -3px; }
 .stepper-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; }
-.live-summary { min-height: 1.6rem; margin-top: 0.5rem !important; }
-.goal-note { margin-top: 0.2rem !important; }
+.live-summary { min-height: 1.6rem; margin-top: 0.5rem; }
+.goal-note { margin-top: 0.2rem; }
 .more-details summary { cursor: pointer; font-weight: 600; }
 .more-details summary::marker { color: var(--brand); }
 .more-details .fields { margin-top: 0.8rem; }
-.entry .change { display: inline !important; font-weight: 400; }
+.entry .change { display: inline; font-weight: 400; }
 .range { margin-bottom: 0.5rem; }
 .chart .goal { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 6 5; opacity: 0.55; }
 .chart .goal-label { fill: var(--text); font-weight: 600; }
 .chart circle { fill: color-mix(in srgb, var(--brand) 45%, transparent); }
-.goal-box { margin-top: 1.8rem !important; }
+.goal-box { margin-top: 1.8rem; }
 .goal-heading { margin: 0 0 0.5rem; }
 .meter { height: 12px; border-radius: 6px; }
 .meter span { border-radius: 6px; }

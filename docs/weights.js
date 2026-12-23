@@ -131,31 +131,6 @@ const Weights = (function () {
 
 	// ── Importing a CSV ──────────────────────────
 
-	// Rows of cells, allowing for quotes, commas and line breaks inside quotes
-	function parseCSV(text) {
-		text = text.replace(/^\ufeff/, '');
-		const first = text.split(/\r?\n/, 1)[0];
-		const count = ch => first.split(ch).length;
-		const separator = [',', ';', '\t'].reduce((a, b) => count(b) > count(a) ? b : a);
-		const rows = [];
-		let cells = [], cell = '', quoted = false;
-		for (let i = 0; i < text.length; i++) {
-			const char = text[i];
-			if (quoted) {
-				if (char === '"' && text[i + 1] === '"') { cell += '"'; i++; }
-				else if (char === '"') quoted = false;
-				else cell += char;
-			} else if (char === '"' && cell === '') quoted = true;
-			else if (char === separator) { cells.push(cell); cell = ''; }
-			else if (char === '\n' || char === '\r') {
-				if (char === '\r' && text[i + 1] === '\n') i++;
-				cells.push(cell); rows.push(cells); cells = []; cell = '';
-			} else cell += char;
-		}
-		if (cell !== '' || cells.length) { cells.push(cell); rows.push(cells); }
-		return rows.filter(r => r.some(c => c.trim() !== ''));
-	}
-
 	function toDate(v) {
 		const m = String(v).trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:$|[T\s])/);
 		if (!m) return '';
@@ -178,7 +153,7 @@ const Weights = (function () {
 
 	// What's in a file, ready to import, with what had to be skipped or left off
 	function readCSV(text, today, defaultUnit) {
-		const rows = parseCSV(text);
+		const rows = Tracker.parseCSV(text);
 		if (!rows.length) return { error: 'That file is empty.' };
 		const head = rows[0].map(h => h.trim().toLowerCase()), columnAt = {};
 		for (const k in NAMES) {  // the first name in each list wins
