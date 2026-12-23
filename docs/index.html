@@ -57,7 +57,7 @@
 					<label><input type="radio" name="view" value="progress"><span>Progress</span></label>
 				</div>
 			</div>
-			<div class="bar">
+			<div class="sync-bar">
 				<p class="sync muted" id="sync" role="status"></p>
 			</div>
 
@@ -67,17 +67,17 @@
 				<div><label for="date">Date</label><input id="date" type="date" style="max-width: 22rem"></div>
 				<div>
 					<label for="weight">Weight</label>
-					<div class="weigh-row">
-						<div class="weigh">
+					<div class="stepper-row">
+						<div class="stepper">
 							<button type="button" id="minus" aria-label="Less">−</button>
 							<div><input id="weight" type="text" inputmode="decimal" autocomplete="off"><span id="weight-unit">kg</span></div>
 							<button type="button" id="plus" aria-label="More">+</button>
 						</div>
 					</div>
-					<p class="live muted" id="live"></p>
+					<p class="live-summary muted" id="live"></p>
 					<p class="goal-note muted" id="goal-note" hidden></p>
 				</div>
-				<details class="more" id="more">
+				<details class="more-details" id="more">
 					<summary>Body fat and waist (optional)</summary>
 					<div class="fields">
 						<div><label for="fat">Body fat (%)</label><input id="fat" type="text" inputmode="decimal" autocomplete="off"></div>
@@ -135,7 +135,7 @@
 				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
 			</div>
 
-			<div class="drop" id="drop" hidden><div>Drop a file to import weigh-ins</div></div>
+			<div class="drop-zone" id="drop" hidden><div>Drop a file to import weigh-ins</div></div>
 
 			<!-- ── Importing ───────────────────────── -->
 			<dialog id="importer" aria-labelledby="import-title">
@@ -175,7 +175,7 @@
 						<label><input type="radio" name="height-unit" value="ft"><span>ft and in</span></label>
 					</div>
 					<div id="height-cm-box"><label for="height-cm">Height (cm)</label><input id="height-cm" type="text" inputmode="decimal" autocomplete="off"></div>
-					<div id="height-ft-box" class="height-ft" hidden>
+					<div id="height-ft-box" class="feet-and-inches" hidden>
 						<div><label for="height-ft">Feet</label><input id="height-ft" type="text" inputmode="numeric" autocomplete="off"></div>
 						<div><label for="height-in">Inches</label><input id="height-in" type="text" inputmode="decimal" autocomplete="off"></div>
 					</div>
@@ -263,7 +263,7 @@
 					<section class="part">
 					<h3 id="guide-csv">From a CSV</h3>
 					<p>The first row has to be column names. Their order doesn't matter, capitals don't matter, and any other columns are ignored.</p>
-					<dl class="cols">
+					<dl class="column-list">
 						<dt>Date (needed)</dt><dd>Year, month, day, like 2025-03-14. Slashes work too, in the same order.</dd>
 						<dt>Weight (needed)</dt><dd>A number. Add the unit after it (84.2 kg, 185 lb), or use a Unit column, or name the column Weight (kg) or Weight (lb). With none of those, it uses your unit from Settings.</dd>
 						<dt>Unit</dt><dd>Optional. kg or lb.</dd>

@@ -284,7 +284,7 @@
 		}
 		const deadline = D.profile.goalDate ? ` by ${niceDate(D.profile.goalDate)}` : '';
 		$('goal-stats').replaceChildren(
-			el('p', { className: 'goal-head' }, el('b', { textContent: `Goal: ${B.fmt(shown(D.profile.goal))}${u}${deadline}` })),
+			el('p', { className: 'goal-heading' }, el('b', { textContent: `Goal: ${B.fmt(shown(D.profile.goal))}${u}${deadline}` })),
 			el('div', { className: 'meter' }, el('span', { style: `width: ${Math.round(g.done * 100)}%` })),
 			el('dl', { className: 'stats' },
 				stat('To go', g.reached ? 'Reached' : B.fmt(Math.abs(shown(g.now) - shown(D.profile.goal))) + u, 'from your 7-day average'),
@@ -313,7 +313,7 @@
 		);
 		const g = B.goalStats(all, D.profile, today());
 		$('side-goal').replaceChildren(...(g ? [
-			el('p', { className: 'goal-head' }, el('b', { textContent: `Goal: ${B.fmt(shown(D.profile.goal))}${u}` }), el('span', { className: 'muted', textContent: g.reached ? ' · reached' : ` · ${B.fmt(Math.abs(shown(g.now) - shown(D.profile.goal)))}${u} to go` })),
+			el('p', { className: 'goal-heading' }, el('b', { textContent: `Goal: ${B.fmt(shown(D.profile.goal))}${u}` }), el('span', { className: 'muted', textContent: g.reached ? ' · reached' : ` · ${B.fmt(Math.abs(shown(g.now) - shown(D.profile.goal)))}${u} to go` })),
 			el('div', { className: 'meter' }, el('span', { style: `width: ${Math.round(g.done * 100)}%` })),
 		] : []));
 	}
