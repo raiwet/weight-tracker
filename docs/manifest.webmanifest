@@ -7,7 +7,7 @@
 	"scope": "/weight-tracker/",
 	"display": "standalone",
 	"background_color": "#ffffff",
-	"theme_color": "#b06a0b",
+	"theme_color": "#a96400",
 	"icons": [
 		{
 			"src": "assets/png/icon.png",

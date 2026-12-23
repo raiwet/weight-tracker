@@ -1,5 +1,5 @@
 /* The tool's own colours. look.js swaps in the site's when you come from raiwet.ca. */
-:where(html) { --brand: #b06a0b; }
+:where(html) { --brand: #a96400; }
 @media (prefers-color-scheme: dark) { :where(html) { --brand: #f5b04a; } }
 
 

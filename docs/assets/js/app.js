@@ -1,5 +1,5 @@
 (function () {
-	const { $, el, newId, today, growToFit, say, connectionSettings, downloadCsv, dropFiles, keepSyncing } = Tracker;  // the parts every tracker shares
+	const { $, el, newId, today, growToFit, say, askDelete, connectionSettings, downloadCsv, dropFiles, keepSyncing } = Tracker;  // the parts every tracker shares
 	const STORAGE_KEY = 'weight-tracker', CONNECTION_KEY = 'weight-sheet';  // its own Sheet, apart from the workout tracker's
 	const niceDate = (date, weekday) => Tracker.niceDate(date, { weekday });
 
@@ -177,18 +177,12 @@
 	$('delete').addEventListener('click', () => {
 		const entry = data.entries[editing];
 		if (!entry) return;
-		delete data.entries[entry.id];
-		queue({ type: 'delete', id: entry.id });
-		loadDate();
-		renderAll();
-		sync();
-		say(`Deleted your weigh-in from ${niceDate(entry.date, true)}.`, () => {
-			data.entries[entry.id] = entry;
-			queue({ type: 'save', id: entry.id });
-			loadDate();
-			renderAll();
-			sync();
-			say('It\u2019s back.');
+		const day = niceDate(entry.date, true), change = type => { queue({ type, id: entry.id }); loadDate(); renderAll(); sync(); };
+		askDelete('weigh-in', {
+			name: day,
+			done: `Deleted your weigh-in from ${day}.`,
+			remove: () => { delete data.entries[entry.id]; change('delete'); },
+			restore: () => { data.entries[entry.id] = entry; change('save'); },
 		});
 	});
 

@@ -13,4 +13,4 @@ async function add(page, note) {
 }
 const notes = async page => Object.values((await stored(page, 'weight-tracker'))?.entries || {}).map(e => e.notes);
 
-trackerTests({ name: 'Weight Tracker', store: 'weight-tracker', backup: 'safety', add, labels: notes });
+trackerTests({ name: 'Weight Tracker', store: 'weight-tracker', backup: 'safety', add, labels: notes, open: () => {} });  // it stays open after saving
