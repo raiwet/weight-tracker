@@ -64,24 +64,24 @@
 
 			<!-- ── Log ─────────────────────────────── -->
 			<section id="view-log" class="side-split">
-				<div class="editing" id="editing" hidden><span id="editing-text"></span></div>
+				<div class="editing" id="editing" hidden><span id="editing-name"></span></div>
 				<div><label for="date">Date</label><input id="date" type="date" style="max-width: 22rem"></div>
 				<div>
 					<label for="weight">Weight</label>
 					<div class="stepper-row">
 						<div class="stepper">
-							<button type="button" id="minus" aria-label="Less">−</button>
+							<button type="button" id="weight-down" aria-label="Less">−</button>
 							<div><input id="weight" type="text" inputmode="decimal" autocomplete="off"><span id="weight-unit">kg</span></div>
-							<button type="button" id="plus" aria-label="More">+</button>
+							<button type="button" id="weight-up" aria-label="More">+</button>
 						</div>
 					</div>
-					<p class="live-summary muted" id="live"></p>
+					<p class="live-summary muted" id="live-summary"></p>
 					<p class="goal-note muted" id="goal-note" hidden></p>
 				</div>
-				<details class="more-details" id="more">
+				<details class="more-details" id="more-details">
 					<summary>Body fat and waist (optional)</summary>
 					<div class="fields">
-						<div><label for="fat">Body fat (%)</label><input id="fat" type="text" inputmode="decimal" autocomplete="off"></div>
+						<div><label for="body-fat">Body fat (%)</label><input id="body-fat" type="text" inputmode="decimal" autocomplete="off"></div>
 						<div>
 							<label for="waist">Waist</label><input id="waist" type="text" inputmode="decimal" autocomplete="off">
 							<div class="units choices">
@@ -96,7 +96,7 @@
 					<button type="button" class="main" id="save">Save</button>
 					<button type="button" id="delete" hidden>Delete</button>
 				</div>
-				<div class="side lately desk-only" id="lately" hidden>
+				<div class="side lately desk-only" id="recent-weights" hidden>
 					<h2>Lately</h2>
 					<div class="chart" id="side-chart"></div>
 					<dl class="stats" id="side-stats"></dl>
@@ -136,10 +136,10 @@
 				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
 			</div>
 
-			<div class="drop-zone" id="drop" hidden><div>Drop a file to import weigh-ins</div></div>
+			<div class="drop-zone" id="drop-zone" hidden><div>Drop a file to import weigh-ins</div></div>
 
 			<!-- ── Importing ───────────────────────── -->
-			<dialog id="importer" aria-labelledby="import-title">
+			<dialog id="import-dialog" aria-labelledby="import-title">
 				<div class="dialog-head"><h2 id="import-title">Import</h2><button type="button" data-close>Done</button></div>
 				<div class="dialog-body">
 					<p id="import-text" role="status"></p>
@@ -156,8 +156,8 @@
 					<h3 style="margin-top: 0">Sync</h3>
 					<p class="muted">Keeps your weigh-ins on all your devices. The <button type="button" class="link" data-open-guide>Guide</button> shows how to set it up.</p>
 					<p class="sheet-state" id="sheet-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="sheet-state-text"></span></p>
-					<div><label for="url">Script address</label><input id="url" data-copy type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
-					<div><label for="key">Key</label><input id="key" data-copy type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="sheet-url">Script address</label><input id="sheet-url" data-copy type="url" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+					<div><label for="sheet-key">Key</label><input id="sheet-key" data-copy type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
 					<div class="row"><button type="button" class="main" id="connect">Save</button><button type="button" id="edit-sheet">Edit</button></div>
 					<div class="row" id="disconnect-row"><button type="button" class="quiet" id="disconnect" hidden>Disconnect this device</button></div>
 					<p class="muted" id="connect-status" role="status"></p>
