@@ -1,4 +1,6 @@
 /* The tool's own colours. look.js swaps in the site's when you come from raiwet.ca. */
+@layer tool {  /* after the shared layers, before states (see tool.css) */
+
 :where(html) { --brand: #a96400; }
 @media (prefers-color-scheme: dark) { :where(html) { --brand: #f5b04a; } }
 
@@ -33,3 +35,5 @@
 #clear-goal-row:has([hidden]) { display: none; }
 #height-status:empty, #goal-status:empty { display: none; }
 .feet-and-inches { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+
+}
