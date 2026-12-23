@@ -9,10 +9,10 @@ Live at **[raiwet.ca/weight-tracker](https://raiwet.ca/weight-tracker/)**, serve
 | File | What it is |
 | --- | --- |
 | `docs/index.html` | The page |
-| `docs/style.css` | This tool's own styles |
-| `docs/weights.js` | Weights as data: Sheet rows, averages, trends and goals |
-| `docs/app.js` | The page itself |
-| `docs/icon.svg`, `docs/icon.png` | Its icon (the PNG is for home screens) |
+| `docs/assets/css/style.css` | This tool's own styles |
+| `docs/assets/js/weights.js` | Weights as data: Sheet rows, averages, trends and goals |
+| `docs/assets/js/app.js` | The page itself |
+| `docs/assets/svg/icon.svg`, `docs/assets/png/icon.png` | Its icon (the PNG is for home screens) |
 
 ## Shared files
 
@@ -37,6 +37,7 @@ The tests check that it opens without errors, saves (with a second copy on the d
 To run them on your own computer (needs Node):
 
 ```
+cd tests
 git clone https://github.com/raiwet/raiwet.github.io .site
 npm ci
 npx playwright install chromium

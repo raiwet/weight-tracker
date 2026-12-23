@@ -1,5 +1,5 @@
 // The Weight Tracker's tests
-import { test, expect, trackerTests, stored } from '../.site/tests/kit/common.mjs';
+import { test, expect, trackerTests, stored } from './.site/tests/kit/common.mjs';
 
 let n = 0;
 async function add(page, note) {
