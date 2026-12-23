@@ -1,11 +1,7 @@
 (function () {
-	const $ = id => document.getElementById(id);
+	const { $, el, newId, today, growToFit, say, connectionSettings, downloadCsv, keepSyncing } = Tracker;  // the parts every tracker shares
 	const STORAGE_KEY = 'weight-tracker', CONNECTION_KEY = 'weight-sheet';  // its own Sheet, apart from the workout tracker's
-	const today = () => new Date().toLocaleDateString('en-CA');
-	const niceDate = (d, long) => new Date(d + 'T12:00').toLocaleDateString('en-CA', { weekday: long ? 'short' : undefined, month: 'short', day: 'numeric', year: d.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric' });
-	const uuid = () => crypto.randomUUID ? crypto.randomUUID() : [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
-	const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
-	const growToFit = box => { box.style.height = 'auto'; box.style.height = box.scrollHeight + 4 + 'px'; };
+	const niceDate = (date, weekday) => Tracker.niceDate(date, { weekday });
 
 	// ── What's kept on this device ───────────────
 
@@ -76,7 +72,7 @@
 		},
 		everything: () => Object.keys(data.entries).map(id => ({ type: 'save', id })).concat([{ type: 'profile' }]),
 		render: () => { renderAll(); },
-		shown: () => { showNudge(); },
+		shown: () => connectionPart.showNudge(),
 	});
 	const sync = () => syncer.run();
 
@@ -98,22 +94,6 @@
 	const step = () => unit() === 'lb' ? 0.2 : 0.1;
 	const latest = except => Weights.series(data.entries).filter(e => e.id !== except).pop();
 	const onDate = d => Object.values(data.entries).find(e => e.date === d);
-	// Messages pop up at the bottom for a few seconds, longer if there's more to read; a deletion offers Undo.
-	let toastTimer;
-	function say(text, undo) {
-		if (!text) return;  // nothing to say: let any message finish on its own
-		const toast = $('toast');
-		clearTimeout(toastTimer);
-		$('toast-text').textContent = text;
-		$('toast-undo').hidden = !undo;
-		$('toast-undo').onclick = () => { hide(); undo(); };
-		// An open pop-up blocks taps outside it, so the toast goes inside the top one (or back under the page)
-		const host = [...document.querySelectorAll('dialog[open]')].pop() || $('toast-home');
-		if (toast.parentElement !== host) { toast.classList.remove('show'); host.append(toast); }
-		requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('show')));
-		const hide = () => toast.classList.remove('show');
-		toastTimer = setTimeout(hide, Math.min(8000, (undo ? 6000 : 3000) + text.length * 30));
-	}
 
 	function loadDate() {
 		const date = $('date').value || today(), entry = onDate(date);
@@ -182,7 +162,7 @@
 		if (value === '' || value <= 0) return say('Fill in your weight first.');
 		const before = editing && data.entries[editing];
 		const entry = {
-			id: editing || uuid(), date: $('date').value || today(), weight: value, unit: unit(),
+			id: editing || newId(), date: $('date').value || today(), weight: value, unit: unit(),
 			fat: Weights.toNumber($('body-fat').value), waist: Weights.toNumber($('waist').value), waistUnit: document.querySelector('[name=waist-unit]:checked').value,
 			notes: $('notes').value.trim(), logged: before ? before.logged : new Date().toISOString(),
 		};
@@ -320,64 +300,7 @@
 	let resized;
 	addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (view() === 'progress') renderProgress(); if (view() === 'log') renderLately(); }, 150); });
 
-	// ── A bubble above Settings until a Sheet is connected ──
-
-	// Closing it hides it until the page is opened again
-	let nudgeClosed = false;
-	function showNudge() {
-		$('nudge').hidden = connected() || nudgeClosed;
-	}
-	$('nudge-close').addEventListener('click', () => {
-		nudgeClosed = true;
-		$('nudge').hidden = true;
-	});
-	$('nudge-settings').addEventListener('click', () => $('open-settings').click());
-
-	// ── Pop-ups ──────────────────────────────────
-
-
-	// Opening a pop-up focuses the pop-up itself, so Done isn't highlighted
-	const showModal = HTMLDialogElement.prototype.showModal;
-	HTMLDialogElement.prototype.showModal = function () {
-		showModal.call(this);
-		this.tabIndex = -1;
-		this.focus({ preventScroll: true });
-	};
-
-	// iPhone: keep pop-ups above the keyboard, and their header (with Done) in view
-	(function () {
-		const viewport = window.visualViewport;
-		if (viewport) {
-			// With the keyboard up, Safari shifts the page; an open pop-up is placed in what's actually
-			// on screen, above the keyboard, so the box you're typing in stays visible
-			const fitDialogs = () => {
-				document.documentElement.style.setProperty('--vh', viewport.height + 'px');
-				const keyboard = viewport.height < innerHeight - 80;
-				document.querySelectorAll('dialog[open]').forEach(d => {
-					if (keyboard) Object.assign(d.style, { top: viewport.offsetTop + 8 + 'px', bottom: 'auto', margin: '0 auto', maxHeight: viewport.height - 16 + 'px' });
-					else Object.assign(d.style, { top: '', bottom: '', margin: '', maxHeight: '' });
-					const f = d.querySelector(':focus');
-					if (keyboard && f && f.matches('input, textarea, select')) { d.scrollTop = 0; f.scrollIntoView({ block: 'nearest' }); }
-				});
-			};
-			viewport.addEventListener('resize', fitDialogs);
-			viewport.addEventListener('scroll', fitDialogs);
-			fitDialogs();
-		}
-		document.querySelectorAll('dialog').forEach(d => {
-			d.addEventListener('scroll', () => { if (d.scrollTop) d.scrollTop = 0; });
-			d.addEventListener('focusin', e => {
-				const body = d.querySelector('.dialog-body');
-				if (body && body.contains(e.target)) setTimeout(() => { d.scrollTop = 0; e.target.scrollIntoView({ block: 'nearest' }); }, 300);
-			});
-		});
-	})();
-
-	document.querySelectorAll('dialog').forEach(d => {
-		d.querySelector('[data-close]').addEventListener('click', () => d.close());
-		d.addEventListener('click', e => { if (e.target === d) d.close(); });
-	});
-	$('open-guide').addEventListener('click', () => $('guide').showModal());
+	// ── Settings ─────────────────────────────────
 
 	function showHeight() {
 		const cm = height(), imperial = data.settings.heightUnit === 'ft';
@@ -391,7 +314,7 @@
 	}
 
 	$('open-settings').addEventListener('click', () => {
-		fillConnection();
+		connectionPart.fill();
 		document.querySelector(`[name=unit][value=${unit()}]`).checked = true;
 		showHeight();
 		fillGoal();
@@ -404,61 +327,11 @@
 	// ── The Sheet connection ─────────────────────
 	// Once connected, the address and key are locked until you tap Edit.
 
-	let editingSheet = false;
-	function showConnection(message) {
-		const connected = syncer.sheetOn(), locked = connected && !editingSheet;  // the Sheet itself, whichever place is chosen
-		for (const id of ['sheet-url', 'sheet-key']) { $(id).readOnly = locked; $(id).classList.toggle('locked', locked); }
-		$('connect').disabled = locked;
-		$('edit-sheet').disabled = !connected;
-		$('edit-sheet').textContent = editingSheet ? 'Cancel' : 'Edit';
-		$('disconnect').hidden = !(connected && editingSheet);
-		$('sheet-state').className = 'sheet-state' + (connected ? ' on' : '') + (connected && syncer.problem && syncer.problem !== 'offline' ? ' trouble' : '');
-		$('sheet-state-text').textContent = !connected ? 'Not connected' : syncer.problem === 'key' ? 'Key not accepted' : syncer.problem && syncer.problem !== 'offline' ? 'Connected, but not syncing' : syncer.problem === 'offline' ? 'Connected, offline for now' : 'Sync is on';
-		$('connect-status').textContent = message !== undefined ? message : connected ? $('sync-status').textContent : 'Paste in the address and key from setting up sync, then tap Save. The Guide shows how.';
-	}
-	function fillConnection() {
-		const c = connection;
-		$('sheet-url').value = c.url;
-		$('sheet-key').value = c.key;
-		editingSheet = false;
-		showConnection();
-	}
-	// The Guide link in Settings opens the Guide at the Sheet setup
-	document.querySelectorAll('[data-open-guide]').forEach(b => b.addEventListener('click', () => {
-		$('settings').close();
-		$('guide').showModal();
-		const at = $(b.dataset.openGuide || 'guide-setup');
-		if (at) at.scrollIntoView({ block: 'start' });
-	}));
-	$('edit-sheet').addEventListener('click', () => {
-		if (editingSheet) return fillConnection();  // Cancel puts back what was there
-		editingSheet = true;
-		showConnection('Change the address or key, then tap Save.');
-		$('sheet-url').focus();
-	});
-	$('connect').addEventListener('click', async () => {
-		const url = $('sheet-url').value.trim(), key = $('sheet-key').value.trim();
-		if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) {
-			showConnection('That address doesn\u2019t look right. It starts with https://script.google.com/macros/s/ and ends with /exec.');
-			return;
-		}
-		if (!key) { showConnection('Paste in the key too.'); return; }
-		showConnection('Checking the Sheet…');
-		if (!(await syncer.checkSheet(url, key))) return showConnection('Not connected. Nothing was changed in that Sheet.');  // another tracker's Sheet, and you said no
-		connection = { url, key };
-		keepConnection();
-		editingSheet = false;
-		showConnection('Connecting…');
-		await sync();
-		showConnection(syncer.problem ? $('sync-status').textContent : 'Connected. Your weigh-ins are syncing.');
-	});
-	$('disconnect').addEventListener('click', () => {
-		connection = { url: '', key: '' };
-		keepConnection();
-		syncer.problem = '';
-		fillConnection();
-		showConnection('Sync is off on this device. Your weigh-ins stay here, and in what was already synced.');
-		showSync();
+	const connectionPart = connectionSettings({
+		syncer,
+		get: () => connection,
+		set: changed => { connection = changed; keepConnection(); },
+		syncing: 'Your weigh-ins are syncing', staying: 'Your weigh-ins stay here',
 	});
 
 	function setProfile(changes) {
@@ -540,26 +413,8 @@
 		$('goal-status').textContent = 'Goal cleared.';
 	});
 
-	$('copy-script').addEventListener('click', async () => {
-		const button = $('copy-script');
-		try {
-			const text = fetch('/assets/js/projects/2026-12b/sheet-script.gs').then(r => { if (!r.ok) throw new Error(); return r.text(); });
-			if (window.ClipboardItem) await navigator.clipboard.write([new ClipboardItem({ 'text/plain': text.then(t => new Blob([t], { type: 'text/plain' })) })]);
-			else await navigator.clipboard.writeText(await text);
-			button.textContent = 'Copied';
-		} catch (e) {
-			button.textContent = 'Couldn\u2019t copy';
-			open('/assets/js/projects/2026-12b/sheet-script.gs', '_blank', 'noopener');
-		}
-		setTimeout(() => { button.textContent = 'Copy the script'; }, 2000);
-	});
-
 	$('export').addEventListener('click', () => {
-		const cell = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
-		const lines = [Weights.COLUMNS.map(c => c[0])].concat(Weights.series(data.entries).map(e => Weights.row(e, height())));
-		const link = el('a', { href: URL.createObjectURL(new Blob([lines.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })), download: `weight-${today()}.csv` });
-		link.click();
-		setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+		downloadCsv([Weights.COLUMNS.map(c => c[0])].concat(Weights.series(data.entries).map(e => Weights.row(e, height()))), `weight-${today()}.csv`);
 	});
 
 	// ── Importing ────────────────────────────────
@@ -704,7 +559,7 @@
 		for (const e of pending.entries) {
 			const old = onDate(e.date);
 			if (old && !replace) { kept++; continue; }
-			const entry = Object.assign({ id: old ? old.id : uuid(), logged: old ? old.logged : now }, e);
+			const entry = Object.assign({ id: old ? old.id : newId(), logged: old ? old.logged : now }, e);
 			data.entries[entry.id] = entry;
 			queue({ type: 'save', id: entry.id }, true);
 			old ? replaced++ : added++;
@@ -759,6 +614,5 @@
 	renderLately();
 	showSync();
 	sync();
-	addEventListener('online', sync);
-	document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - data.lastSync > 60000) sync(); });
+	keepSyncing(syncer, () => data.lastSync);
 })();
