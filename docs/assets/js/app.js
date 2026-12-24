@@ -98,7 +98,7 @@
 		const kg = value === '' ? '' : Weights.toKg(value, unit()), prev = latest(editing);
 		const bits = [];
 		if (kg !== '' && height()) bits.push(`BMI ${Weights.format(Weights.bmi(kg, height()))}`);
-		if (kg !== '' && !height()) bits.push('Add your height in Settings to see your BMI.');
+		if (kg !== '' && !height()) bits.push('Add your height under User to see your BMI.');
 		if (kg !== '' && prev && prev.date <= ($('date').value || today())) {
 			const change = Weights.round(inUserUnit(kg) - inUserUnit(Weights.toKg(prev.weight, prev.unit)), 1);
 			bits.push(change === 0 ? `Same as ${niceDate(prev.date)}` : `${change > 0 ? '+' : '−'}${Weights.format(Math.abs(change))} ${unit()} since ${niceDate(prev.date)}`);
@@ -124,7 +124,7 @@
 	document.querySelectorAll('[name=unit]').forEach(r => r.addEventListener('change', () => {
 		// Switching units converts what's in the box
 		if (value !== '') value = Weights.round(Weights.fromKg(Weights.toKg(value, unit()), r.value), 1);
-		// and the goal box in Settings
+		// and the goal box under User
 		const g = Weights.toNumber($('goal').value);
 		if (g !== '') $('goal').value = Weights.format(Weights.round(Weights.fromKg(Weights.toKg(g, unit()), r.value), 1));
 		data.settings.unit = r.value;
@@ -230,7 +230,7 @@
 
 		const goalStats = Weights.goalStats(weights, data.profile, today());
 		if (!goalStats) {
-			$('goal-stats').replaceChildren(el('p', { className: 'muted', textContent: 'Set a goal weight in Settings to see how you\u2019re doing.' }));
+			$('goal-stats').replaceChildren(el('p', { className: 'muted', textContent: 'Set a goal weight under User to see how you\u2019re doing.' }));
 			return;
 		}
 		const deadline = data.profile.goalDate ? ` by ${niceDate(data.profile.goalDate)}` : '';
@@ -271,7 +271,7 @@
 	let resized;
 	addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(() => { if (view() === 'progress') renderProgress(); if (view() === 'log') renderLately(); }, 150); });
 
-	// ── Settings ─────────────────────────────────
+	// ── Settings, and User: height and goal ──────
 
 	function showHeight() {
 		const cm = height(), imperial = data.settings.heightUnit === 'ft';
@@ -287,12 +287,15 @@
 	$('open-settings').addEventListener('click', () => {
 		connectionPart.fill();
 		document.querySelector(`[name=unit][value=${unit()}]`).checked = true;
+		$('settings').showModal();
+	});
+	$('open-user').addEventListener('click', () => {
 		showHeight();
 		fillGoal();
 		editingHeight = editingGoal = false;
 		showLocks();
 		$('goal-status').textContent = $('height-status').textContent = '';
-		$('settings').showModal();
+		$('user').showModal();
 	});
 
 	// ── The Sheet connection ─────────────────────

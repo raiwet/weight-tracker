@@ -41,3 +41,25 @@ test('an Apple Health export can be imported', async ({ page }) => {
 	await page.setInputFiles('#import-file', { name: 'export.xml', mimeType: 'text/xml', buffer: Buffer.from(`<?xml version="1.0"?>\n<HealthData locale="en_CA">\n ${record(1, 80)}\n ${record(2, 79)}\n</HealthData>`) });
 	await expect(page.locator('#import-text')).toContainText('Found 2 weigh-ins in your Apple Health export');
 });
+
+test('height and goal are under User, not Settings', async ({ page }) => {
+	await page.goto('./');
+	await page.click('#open-settings');
+	await expect(page.locator('#settings #height-cm, #settings #goal')).toHaveCount(0);
+	await page.locator('#settings [data-close]').click();
+	await page.fill('#weight', '80');
+	await expect(page.locator('#live-summary')).toContainText('Add your height under User');
+	await page.click('#open-user');
+	await expect(page.locator('#user')).toBeVisible();
+	await page.check('#user input[name=height-unit][value=cm]', { force: true });
+	await page.fill('#height-cm', '180');
+	await page.click('#save-height');
+	await expect(page.locator('#height-status')).not.toBeEmpty();
+	await page.fill('#goal', '75');
+	await page.click('#save-goal');
+	await expect(page.locator('#goal-status')).toHaveText('Goal saved.');
+	await page.locator('#user [data-close]').click();
+	await page.fill('#weight', '81');
+	await expect(page.locator('#live-summary')).toContainText('BMI 25');
+	await expect(page.locator('#goal-stats')).not.toContainText('Set a goal weight');
+});

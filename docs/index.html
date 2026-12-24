@@ -135,6 +135,7 @@
 				</div>
 				<button type="button" id="open-settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Settings</span></button>
 				<button type="button" id="open-guide"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg><span>Guide</span></button>
+				<button type="button" id="open-user"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>User</span></button>
 			</div>
 
 			<div class="drop-zone" id="drop-zone" hidden><div>Drop a file to import weigh-ins</div></div>
@@ -161,7 +162,26 @@
 					</div>
 					</section>
 					<section class="part">
-					<h3>Height, for BMI</h3>
+					<h3>Import</h3>
+					<p class="muted">Bring in weigh-ins from a CSV, or from an Apple Health or Google Health export. You can also drop the file anywhere on the page. The <button type="button" class="link" data-open-guide="guide-import">Guide</button> shows how.</p>
+					<div class="row"><button type="button" id="import-pick">Choose a file</button></div>
+					<input type="file" id="import-file" accept=".csv,.tsv,.txt,.zip,.xml,.json,text/csv,application/zip" hidden>
+					</section>
+					<section class="part">
+					<h3>Export</h3>
+					<p class="muted">Everything on this device, as a spreadsheet file. It imports back as it is.</p>
+					<div class="row"><button type="button" id="export">Download CSV</button></div>
+					</section>
+					<section class="part" data-safety></section>  <!-- filled by safety.js -->
+				</div>
+			</dialog>
+
+			<!-- ── User: height and goal ──────────── -->
+			<dialog id="user" aria-labelledby="user-title">
+				<div class="dialog-head"><h2 id="user-title">User</h2><button type="button" data-close>Done</button></div>
+				<div class="dialog-body">
+					<section class="part">
+					<h3 style="margin-top: 0">Height, for BMI</h3>
 					<div class="choices">
 						<label><input type="radio" name="height-unit" value="cm"><span>cm</span></label>
 						<label><input type="radio" name="height-unit" value="ft"><span>ft and in</span></label>
@@ -184,18 +204,6 @@
 					<div class="row" id="clear-goal-row"><button type="button" class="quiet" id="clear-goal" hidden>Clear goal</button></div>
 					<p class="muted" id="goal-status" role="status"></p>
 					</section>
-					<section class="part">
-					<h3>Import</h3>
-					<p class="muted">Bring in weigh-ins from a CSV, or from an Apple Health or Google Health export. You can also drop the file anywhere on the page. The <button type="button" class="link" data-open-guide="guide-import">Guide</button> shows how.</p>
-					<div class="row"><button type="button" id="import-pick">Choose a file</button></div>
-					<input type="file" id="import-file" accept=".csv,.tsv,.txt,.zip,.xml,.json,text/csv,application/zip" hidden>
-					</section>
-					<section class="part">
-					<h3>Export</h3>
-					<p class="muted">Everything on this device, as a spreadsheet file. It imports back as it is.</p>
-					<div class="row"><button type="button" id="export">Download CSV</button></div>
-					</section>
-					<section class="part" data-safety></section>  <!-- filled by safety.js -->
 				</div>
 			</dialog>
 
@@ -216,11 +224,11 @@
 					</section>
 					<section class="part">
 					<h3>BMI</h3>
-					<p>Worked out from your weight and the height in Settings. It's a rough guide: 18.5 to 24.9 is the usual healthy range, but it doesn't account for muscle, so very fit people often score high.</p>
+					<p>Worked out from your weight and the height under User. It's a rough guide: 18.5 to 24.9 is the usual healthy range, but it doesn't account for muscle, so very fit people often score high.</p>
 					</section>
 					<section class="part">
 					<h3>Goal</h3>
-					<p>Set a goal weight, and a date if you like, in Settings. Progress then shows how far you've come since you set it, when you'd get there at your current rate, and what it would take to make your date.</p>
+					<p>Set a goal weight, and a date if you like, under User. Progress then shows how far you've come since you set it, when you'd get there at your current rate, and what it would take to make your date.</p>
 					</section>
 					<section class="part">
 					<h3>Saving</h3>
