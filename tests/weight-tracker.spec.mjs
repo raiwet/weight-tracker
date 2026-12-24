@@ -1,5 +1,5 @@
 // The Weight Tracker's tests
-import { test, expect, trackerTests, stored } from './.site/tests/kit/common.mjs';
+import { test, expect, trackerTests, stored, sheet, connect } from './.site/tests/kit/common.mjs';
 
 let n = 0;
 async function add(page, note) {
@@ -62,4 +62,31 @@ test('height and goal are under User, not Settings', async ({ page }) => {
 	await page.fill('#weight', '81');
 	await expect(page.locator('#live-summary')).toContainText('BMI 25');
 	await expect(page.locator('#goal-stats')).not.toContainText('Set a goal weight');
+});
+
+test('height and goal sync to your other devices, both ways', async ({ page, device }) => {
+	await sheet.reset();
+	const key = await sheet.key();
+	await page.goto('./');
+	await connect(page, key);
+	await page.click('#open-user');
+	await page.fill('#height-cm', '180');
+	await page.click('#save-height');
+	await page.fill('#goal', '75');
+	await page.click('#save-goal');
+	await expect.poll(async () => JSON.stringify(await sheet.dump()), { timeout: 15000 }).toContain('75');
+	// A second device gets them when it connects
+	const other = await device();
+	await other.goto('./');
+	await connect(other, key);
+	await other.click('#open-user');
+	await expect(other.locator('#height-cm')).toHaveValue('180');
+	await expect(other.locator('#goal')).toHaveValue('75');
+	// A change there reaches the first device
+	await other.click('#edit-goal');
+	await other.fill('#goal', '72');
+	await other.click('#save-goal');
+	await expect.poll(async () => JSON.stringify(await sheet.dump()), { timeout: 15000 }).toContain('72');
+	await page.reload();
+	await expect.poll(async () => { await page.click('#open-user'); const v = await page.locator('#goal').inputValue(); await page.locator('#user [data-close]').click(); return v; }, { timeout: 15000 }).toBe('72');
 });
