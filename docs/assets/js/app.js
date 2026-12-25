@@ -1,4 +1,4 @@
-(function () {
+Tracker.start(function () {
 	const { $, el, newId, today, growToFit, saved, savedConnection, saveRows, replaceRows, deleteRows, view, say, askDelete, connectionSettings, downloadCsv, importDays, keepSyncing } = Tracker;  // the parts every tracker shares
 	const STORAGE_KEY = 'weight-tracker', CONNECTION_KEY = 'weight-sheet';  // its own Sheet, apart from the workout tracker's
 	const niceDate = (date, weekday) => Tracker.niceDate(date, { weekday });
@@ -509,4 +509,4 @@
 	showSync();
 	sync();
 	keepSyncing(syncer, () => data.lastSync);
-})();
+});
