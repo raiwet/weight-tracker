@@ -4,6 +4,16 @@ Track your weight, BMI and goal, with charts, trends and imports from Apple Heal
 
 Live at **[raiwet.ca/weight-tracker](https://raiwet.ca/weight-tracker/)**, served by GitHub Pages from `docs/`.
 
+## Before relying on it
+
+- **It isn't medical advice.** See a doctor about anything that worries you.
+- **BMI is a rough guide.** It uses only height and weight, so it reads high for muscular people. The usual range of 18.5 to 24.9 is for adults, and it's less reliable for some groups, like older people. It isn't meant for children or for pregnancy.
+- **The date you'd reach a goal assumes the last four weeks carry on in a straight line.** Weight rarely does.
+- **Day to day, weight moves with water and food.** The line is the average of each day and the six before it.
+- **An import with no units is a guess** at kg or lb, from the file's BMI or your settings. Check a few entries after.
+- **What's only on the device can be lost.** An iPhone's or iPad's browser can erase it after about a week without a visit, unless the tool's on the Home Screen, which keeps a separate copy of its own. Connect a Sheet, or save a backup.
+- **Anyone with the Sheet's address and key, or its connection link, can read and change what's in it.** Treat them like a password.
+
 ## Files
 
 | File | What it is |
