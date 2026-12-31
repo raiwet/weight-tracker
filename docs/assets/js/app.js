@@ -299,7 +299,7 @@ Tracker.start(function () {
 	});
 
 	// ── The Sheet connection ─────────────────────
-	// Once connected, the address and key are locked until you tap Edit.
+	// Once connected, the address and key are put away until you tap Edit.
 
 	const connectionPart = connectionSettings({
 		syncer,
